@@ -1,17 +1,46 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
+  <!--
+    Multi-target project:
+      net10.0-windows -> WinForms system-tray app (windows/*.cs)
+      net10.0         -> headless console daemon for Linux/systemd (linux/*.cs)
+    Shared code (watchers/, configuration/, host/) compiles for both.
+  -->
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- On Linux/macOS only the daemon TFM is built (no Windows targeting packs needed);
+         on Windows both the daemon and the WinForms tray app are built. -->
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">net10.0;net10.0-windows</TargetFrameworks>
     <Nullable>enable</Nullable>
-    <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>FileMover</RootNamespace>
+    <AssemblyName>FileMover</AssemblyName>
+  </PropertyGroup>
+
+  <!-- Windows: WinForms tray app -->
+  <PropertyGroup Condition="$(TargetFramework.Contains('windows'))">
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+
+  <!-- Linux/other: console daemon -->
+  <PropertyGroup Condition="!$(TargetFramework.Contains('windows'))">
+    <OutputType>Exe</OutputType>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Configuration" Version="9.0.3" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="9.0.3" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="9.0.3" />
+  </ItemGroup>
+
+  <!-- Exclude the WinForms host from the Linux build... -->
+  <ItemGroup Condition="!$(TargetFramework.Contains('windows'))">
+    <Compile Remove="windows/**/*.cs" />
+  </ItemGroup>
+  <!-- ...and the Linux daemon from the Windows build. -->
+  <ItemGroup Condition="$(TargetFramework.Contains('windows'))">
+    <Compile Remove="linux/**/*.cs" />
   </ItemGroup>
 
   <ItemGroup>

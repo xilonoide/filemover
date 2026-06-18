@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# FileMover control helper. Thin wrapper around `systemctl --user`.
+set -euo pipefail
+
+UNIT=filemover.service
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/filemover/appsettings.json"
+
+notify() {
+    command -v notify-send >/dev/null 2>&1 && notify-send -a FileMover "FileMover" "$1" || true
+}
+
+is_active() { systemctl --user is-active --quiet "$UNIT"; }
+
+case "${1:-status}" in
+    start|resume)
+        systemctl --user start "$UNIT"; echo "FileMover running."; notify "Reanudado ▶" ;;
+    stop|pause)
+        systemctl --user stop "$UNIT"; echo "FileMover paused."; notify "Pausado ⏸" ;;
+    toggle)
+        if is_active; then
+            systemctl --user stop "$UNIT"; echo "FileMover paused."; notify "Pausado ⏸"
+        else
+            systemctl --user start "$UNIT"; echo "FileMover running."; notify "Reanudado ▶"
+        fi ;;
+    restart)
+        systemctl --user restart "$UNIT"; echo "FileMover restarted." ;;
+    status)
+        systemctl --user status "$UNIT" --no-pager || true ;;
+    logs)
+        journalctl --user -u "$UNIT" -f ;;
+    enable)
+        systemctl --user enable --now "$UNIT"; echo "FileMover enabled (starts now and at login)." ;;
+    disable)
+        systemctl --user disable --now "$UNIT"; echo "FileMover disabled." ;;
+    edit)
+        "${VISUAL:-${EDITOR:-code}}" "$CONFIG" ;;
+    *)
+        cat <<EOF
+usage: filemover <command>
+
+  start | resume   start the daemon
+  stop  | pause    stop the daemon (safe to do anytime)
+  toggle           pause if running, resume if paused
+  restart          restart the daemon
+  status           show service status
+  logs             follow the logs (Ctrl-C to exit)
+  enable           start now and on every login
+  disable          stop and remove from autostart
+  edit             open the config in your editor
+EOF
+        exit 1 ;;
+esac

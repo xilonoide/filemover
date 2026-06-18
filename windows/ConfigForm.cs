@@ -3,8 +3,8 @@ using System.Text.Json;
 namespace FileMover.Forms;
 
 /// <summary>
-/// A simple JSON editor form for appsettings.json.
-/// Validates and pretty-prints on save, then fires ConfigSaved to reload watchers.
+/// A simple JSON editor for the appsettings.json. Validates and pretty-prints on
+/// save; the host's config-file watcher then reloads the watchers automatically.
 /// </summary>
 public class ConfigForm : Form
 {
@@ -13,11 +13,9 @@ public class ConfigForm : Form
     private readonly TextBox _editor;
     private readonly string _configPath;
 
-    public event EventHandler? ConfigSaved;
-
-    public ConfigForm()
+    public ConfigForm(string configPath)
     {
-        _configPath = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
+        _configPath = configPath;
 
         Text = "FileMover - Configuration";
         Size = new Size(1200, 900);
@@ -66,7 +64,6 @@ public class ConfigForm : Form
 
             File.WriteAllText(_configPath, formatted);
             _editor.Text = formatted;
-            ConfigSaved?.Invoke(this, EventArgs.Empty);
 
             MessageBox.Show("Configuration saved. Watchers reloaded.", "FileMover", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }

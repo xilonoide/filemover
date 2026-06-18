@@ -1,0 +1,14 @@
+[Unit]
+Description=FileMover — watches folders and moves files
+Documentation=https://github.com/xilonoide/filemover
+After=default.target
+
+[Service]
+Type=simple
+# @APP@ is replaced by install.sh with the published executable path.
+ExecStart=@APP@
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
